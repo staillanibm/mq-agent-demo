@@ -1,0 +1,198 @@
+<mxfile host="Electron" agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/24.6.4 Chrome/124.0.6367.207 Electron/30.0.6 Safari/537.36" modified="2026-12-15T14:59:31.187Z" etag="GWPpfy59U4c32Z_bhBIh" version="24.6.4" type="device">
+  <diagram id="mq-agent-arch" name="MQ Agent architecture (OCP)">
+    <mxGraphModel dx="1434" dy="2037" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="1160" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="IBM MQ Agent on OpenShift — deployment architecture&lt;br&gt;&lt;span style=&quot;font-size:11px;font-weight:normal&quot;&gt;Helm chart ibm-mq-agent (MQ 10.0, agent v2) · surveyed on cluster itz-9362an on 2026-12-15 · IBM MQ 10.0.x documentation “IBM MQ Agent”&lt;/span&gt;" style="text;html=1;align=left;verticalAlign=top;fontSize=20;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="20" y="-45" width="1200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="u_admin" value="MQ admin&lt;br&gt;(browser)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="95" y="150" width="30" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="u_a2a" value="A2A client&lt;br&gt;(agent, orchestrator, curl)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="95" y="385" width="30" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="u_mcp" value="MCP client&lt;br&gt;(with its own LLM)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="95" y="600" width="30" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="cluster" value="&lt;b&gt;OpenShift cluster itz-9362an&lt;/b&gt; (IBM TechZone)" style="rounded=1;arcSize=1;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#EE0000;strokeWidth=2;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=14;" parent="1" vertex="1">
+          <mxGeometry x="240" y="50" width="1240" height="1080" as="geometry" />
+        </mxCell>
+        <mxCell id="router" value="&lt;b&gt;OpenShift routers&lt;/b&gt;&lt;br&gt;HAProxy&lt;br&gt;IngressController&lt;br&gt;HostNetwork&lt;br&gt;&lt;br&gt;TLS passthrough&lt;br&gt;or edge" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#999999;fontSize=11;verticalAlign=top;spacingTop=8;" parent="1" vertex="1">
+          <mxGeometry x="265" y="110" width="140" height="650" as="geometry" />
+        </mxCell>
+        <mxCell id="ns_agent" value="&lt;b&gt;namespace mq-agent&lt;/b&gt;" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;dashed=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;fontSize=12;" parent="1" vertex="1">
+          <mxGeometry x="430" y="80" width="840" height="780" as="geometry" />
+        </mxCell>
+        <mxCell id="r_console" value="&lt;b&gt;Route mqconsole-ibm-mq-web&lt;/b&gt;&lt;br&gt;passthrough → :9443&lt;br&gt;&lt;i&gt;(created by the MQ Operator)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=10;" parent="1" vertex="1">
+          <mxGeometry x="450" y="150" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="r_agent" value="&lt;b&gt;Route ibm-mq-agent-mq-agent&lt;/b&gt;&lt;br&gt;passthrough → Service :8001&lt;br&gt;&lt;i&gt;(Helm chart, route.enabled)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=10;" parent="1" vertex="1">
+          <mxGeometry x="450" y="390" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="r_mcp" value="&lt;b&gt;Route ibm-mq-agent-mq-agent-mcp&lt;/b&gt;&lt;br&gt;edge, timeout 1h → Service :8000&lt;br&gt;&lt;i&gt;(not part of the product)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEA;strokeColor=#D6B656;dashed=1;fontSize=10;" parent="1" vertex="1">
+          <mxGeometry x="450" y="600" width="200" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="qm_console" value="&lt;b&gt;QueueManager MQCONSOLE&lt;/b&gt; (SingleInstance, ephemeral)&lt;br&gt;• MQ Console / mqweb :9443 — &lt;b&gt;chat assistant&lt;/b&gt;&lt;br&gt;• mqwebuser.xml: agentHostname = internal Service :8001, agentAPIKey&lt;br&gt;• truststore: CA of mq-agent-tls" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FFE6CC;strokeColor=#D79B00;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="690" y="100" width="380" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="pod" value="&lt;b&gt;Pod ibm-mq-agent-mq-agent&lt;/b&gt; · 1 replica · 3 containers (shared network: localhost)" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;verticalAlign=top;align=right;spacingRight=8;spacingTop=2;fontSize=12;" parent="1" vertex="1">
+          <mxGeometry x="690" y="285" width="560" height="465" as="geometry" />
+        </mxCell>
+        <mxCell id="c_agent" value="&lt;b&gt;agent container&lt;/b&gt; · :8001&lt;br&gt;&lt;span style=&quot;font-size:9px&quot;&gt;image ibm-mq-agent-runtime · A2A 1.0, TLS, x-api-key&lt;/span&gt;" style="swimlane;startSize=34;rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#6C8EBF;fontColor=#FFFFFF;swimlaneFillColor=#FFFFFF;strokeColor=#6C8EBF;fontSize=11;align=left;spacingLeft=6;" parent="1" vertex="1">
+          <mxGeometry x="705" y="320" width="240" height="415" as="geometry" />
+        </mxCell>
+        <mxCell id="proc" value="&lt;b&gt;Python process main.pyc&lt;/b&gt; (single)" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#F7F9FC;strokeColor=#6C8EBF;dashed=1;verticalAlign=top;align=left;spacingLeft=6;spacingTop=2;fontSize=10;" parent="1" vertex="1">
+          <mxGeometry x="713" y="360" width="224" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="s_sup" value="&lt;b&gt;LangGraph supervisor&lt;/b&gt; → queue, channel, cluster, listener, pubsub, application, QM specialists" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF1FB;strokeColor=#A9C4EB;fontSize=10;align=left;spacingLeft=4;" parent="1" vertex="1">
+          <mxGeometry x="721" y="385" width="208" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rag" value="&lt;b&gt;knowledge_specialist&lt;/b&gt;: agentic RAG (hybrid search, rerank, follow-up queries, compression, validation, citations)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF1FB;strokeColor=#A9C4EB;fontSize=10;align=left;spacingLeft=4;" parent="1" vertex="1">
+          <mxGeometry x="721" y="447" width="208" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="lib" value="&lt;b&gt;Milvus Lite 3.1 library&lt;/b&gt;&lt;br&gt;gRPC server in a thread,&lt;br&gt;127.0.0.1:random port&lt;br&gt;(pymilvus → itself)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=10;align=left;spacingLeft=4;" parent="1" vertex="1">
+          <mxGeometry x="721" y="522" width="208" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="db" value="&lt;b&gt;milvus_lite.db&lt;/b&gt; (files in the image)&lt;br&gt;ibm_docs_slate ≈ 46.8k · support_docs_slate ≈ 29.3k&lt;br&gt;Parquet + FAISS IVF_FLAT index" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=8;fillColor=#F8CECC;strokeColor=#B85450;fontSize=10;" parent="1" vertex="1">
+          <mxGeometry x="713" y="640" width="224" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="c_emb" value="&lt;b&gt;embedding-service container&lt;/b&gt; · :8002&lt;br&gt;&lt;span style=&quot;font-size:9px&quot;&gt;image ibm-mq-agent-embedding-service&lt;/span&gt;" style="swimlane;startSize=34;rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#6C8EBF;fontColor=#FFFFFF;swimlaneFillColor=#FFFFFF;strokeColor=#6C8EBF;fontSize=11;align=left;spacingLeft=6;" parent="1" vertex="1">
+          <mxGeometry x="975" y="555" width="225" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="c_emb_b" value="/embed: granite-embedding-30m (384 dim.)&lt;br&gt;/rerank: ms-marco-MiniLM-L-6-v2 (cross-encoder)&lt;br&gt;&lt;i&gt;compute only, no stored data&lt;/i&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=4;fontSize=10;" parent="1" vertex="1">
+          <mxGeometry x="980" y="593" width="215" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="c_mcp" value="&lt;b&gt;mcp-server container&lt;/b&gt; · :8000/mcp&lt;br&gt;&lt;span style=&quot;font-size:9px&quot;&gt;image ibm-mq-agent-mcp · mqmcpserver 3.4.11&lt;/span&gt;" style="swimlane;startSize=34;rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#6C8EBF;fontColor=#FFFFFF;swimlaneFillColor=#FFFFFF;strokeColor=#6C8EBF;fontSize=11;align=left;spacingLeft=6;" parent="1" vertex="1">
+          <mxGeometry x="975" y="320" width="225" height="215" as="geometry" />
+        </mxCell>
+        <mxCell id="c_mcp_b" value="MCP streamable HTTP (/mcp), listens on 0.0.0.0, &lt;b&gt;no authentication&lt;/b&gt;&lt;br&gt;36 read-only tools&lt;br&gt;CCDT (my-ccdt) + PKCS#12 keystore (label mqagent)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=4;fontSize=10;" parent="1" vertex="1">
+          <mxGeometry x="980" y="358" width="215" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="np" value="&lt;b&gt;NetworkPolicies&lt;/b&gt;&lt;br&gt;• chart: 8001 ← same namespace + routers&lt;br&gt;• mcp-service.yaml deployed: 8000 ← ns cp4i&lt;br&gt;• prepared version: 8000 ← routers (policy-group…/ingress)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#BBBBBB;fontSize=10;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;" parent="1" vertex="1">
+          <mxGeometry x="450" y="770" width="330" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="cfg" value="&lt;b&gt;Config and secrets&lt;/b&gt;: my-ccdt, my-mcp-configuration, agent-qm-keystore, mq-agent-tls, mq-agent-client-tls, api-key-file, mywatsonxruntime, ibm-entitlement-key" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#BBBBBB;fontSize=10;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;" parent="1" vertex="1">
+          <mxGeometry x="795" y="770" width="280" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="ns_cm" value="&lt;b&gt;namespace cert-manager&lt;/b&gt;" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;dashed=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;fontSize=12;" parent="1" vertex="1">
+          <mxGeometry x="430" y="890" width="310" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="cm_chain" value="ClusterIssuer &lt;b&gt;mq-agent-selfsigned&lt;/b&gt;&lt;br&gt;↓&lt;br&gt;Certificate &lt;b&gt;mq-agent-ca&lt;/b&gt; (CA, 10 years)&lt;br&gt;↓&lt;br&gt;ClusterIssuer &lt;b&gt;mq-agent-ca&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontSize=10;" parent="1" vertex="1">
+          <mxGeometry x="450" y="920" width="270" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="cm_note" value="Issues: mq-agent-tls (agent HTTPS), mq-agent-client-tls (MCP mTLS client, CN=mqagent,OU=mq-agent), mqconsole-tls" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#BBBBBB;fontSize=10;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;" parent="1" vertex="1">
+          <mxGeometry x="450" y="1030" width="270" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="ns_cp4i" value="&lt;b&gt;namespace cp4i&lt;/b&gt;" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;dashed=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;fontSize=12;" parent="1" vertex="1">
+          <mxGeometry x="760" y="890" width="700" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="qm_ha" value="&lt;b&gt;QueueManager MQNATIVEHA&lt;/b&gt; — Native HA, 10.0.1.0-r1&lt;br&gt;Service mq-nativeha-ibm-mq :1414 (MQI) · replication :9414" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FFE6CC;strokeColor=#D79B00;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="775" y="920" width="670" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="qm0" value="mq-nativeha-ibm-mq-0&lt;br&gt;replica" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D79B00;fontSize=10;" parent="1" vertex="1">
+          <mxGeometry x="790" y="975" width="130" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="qm1" value="mq-nativeha-ibm-mq-1&lt;br&gt;replica" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D79B00;fontSize=10;" parent="1" vertex="1">
+          <mxGeometry x="935" y="975" width="130" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="qm2" value="&lt;b&gt;mq-nativeha-ibm-mq-2&lt;/b&gt;&lt;br&gt;active" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D79B00;fontSize=10;" parent="1" vertex="1">
+          <mxGeometry x="1080" y="975" width="130" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="qm_chl" value="Channel &lt;b&gt;MQAGENT.SVRCONN&lt;/b&gt;: mutual TLS (SSLCAUTH REQUIRED), SSLPEERMAP CN=mqagent,OU=mq-agent → MCAUSER mqagent · read-only authorities (mqagent.mqsc): CONNECT, INQ, DSP, CTRL, PUT on the command queue, BROWSE" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#BBBBBB;fontSize=10;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;" parent="1" vertex="1">
+          <mxGeometry x="790" y="1025" width="640" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="wx" value="&lt;b&gt;IBM watsonx.ai Runtime&lt;/b&gt; (us-south)&lt;br&gt;primary: openai/gpt-oss-120b&lt;br&gt;secondary: ibm/granite-4-h-small&lt;br&gt;&lt;i&gt;other supported runtimes: vLLM, Amazon Bedrock&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontSize=11;align=left;spacingLeft=8;" parent="1" vertex="1">
+          <mxGeometry x="1510" y="250" width="260" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="icr" value="&lt;b&gt;cp.icr.io&lt;/b&gt;&lt;br&gt;IBM images (ibm-entitlement-key)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontSize=11;align=left;spacingLeft=8;" parent="1" vertex="1">
+          <mxGeometry x="1510" y="620" width="260" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="&lt;b&gt;Flow legend&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#1F77B4&quot;&gt;━━&lt;/font&gt; HTTPS / A2A&lt;br&gt;&lt;font color=&quot;#2CA02C&quot;&gt;━━&lt;/font&gt; MCP (streamable HTTP)&lt;br&gt;&lt;font color=&quot;#D79B00&quot;&gt;━━&lt;/font&gt; MQI client + mutual TLS (PCF)&lt;br&gt;&lt;font color=&quot;#9673A6&quot;&gt;━━&lt;/font&gt; LLM inference&lt;br&gt;&lt;font color=&quot;#555555&quot;&gt;━━&lt;/font&gt; call inside the pod / process&lt;br&gt;&lt;font color=&quot;#82B366&quot;&gt;┅┅&lt;/font&gt; certificate issuance&lt;br&gt;dashed: planned, not deployed" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#999999;fontSize=10;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" parent="1" vertex="1">
+          <mxGeometry x="20" y="880" width="200" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=9;strokeColor=#1F77B4;fontColor=#1F77B4;strokeWidth=2;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" parent="1" source="u_admin" target="r_console" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=9;strokeColor=#1F77B4;fontColor=#1F77B4;strokeWidth=2;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" parent="1" source="r_console" target="qm_console" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="A2A 1.0 HTTPS + x-api-key" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=9;strokeColor=#1F77B4;fontColor=#1F77B4;strokeWidth=2;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" parent="1" source="u_a2a" target="r_agent" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="210" y="420" />
+              <mxPoint x="210" y="420" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=9;strokeColor=#1F77B4;fontColor=#1F77B4;strokeWidth=2;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" parent="1" source="r_agent" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="705" y="420" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" value="MCP HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=9;strokeColor=#2CA02C;fontColor=#2CA02C;strokeWidth=2;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;dashed=1;" parent="1" source="u_mcp" target="r_mcp" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="200" y="635" />
+              <mxPoint x="200" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=9;strokeColor=#2CA02C;fontColor=#2CA02C;strokeWidth=2;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;dashed=1;exitX=1;exitY=0.75;entryX=1;entryY=0.92;" parent="1" source="r_mcp" target="c_mcp" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="670" y="653" />
+              <mxPoint x="670" y="742" />
+              <mxPoint x="1220" y="742" />
+              <mxPoint x="1220" y="518" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" value="HTTPS :8001 (internal Service)&lt;br&gt;+ x-api-key" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=9;strokeColor=#1F77B4;fontColor=#1F77B4;strokeWidth=2;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;exitX=0.3;exitY=1;entryX=0.4;entryY=0;" parent="1" source="qm_console" target="c_agent" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="HTTPS: inference" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=9;strokeColor=#9673A6;fontColor=#9673A6;strokeWidth=2;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;exitX=0.85;exitY=0;entryX=0;entryY=0.1;" parent="1" source="c_agent" target="wx" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="909" y="260" />
+              <mxPoint x="1490" y="260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=9;strokeColor=#555555;fontColor=#555555;strokeWidth=2;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.25;" parent="1" source="s_rag" target="c_emb" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="957" y="481" />
+              <mxPoint x="957" y="600" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_mcp" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=9;strokeColor=#2CA02C;fontColor=#2CA02C;strokeWidth=2;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.428;" parent="1" source="s_sup" target="c_mcp" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=9;strokeColor=#555555;fontColor=#555555;strokeWidth=2;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="s_rag" target="lib" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=9;strokeColor=#555555;fontColor=#555555;strokeWidth=2;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="lib" target="db" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" value="MQI client :1414 via CCDT&lt;br&gt;mutual TLS, read-only PCF" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=9;strokeColor=#D79B00;fontColor=#D79B00;strokeWidth=2;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;exitX=1;exitY=0.37;" parent="1" source="c_mcp" edge="1">
+          <mxGeometry x="0.62" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1230" y="400" />
+              <mxPoint x="1230" y="920" />
+            </Array>
+            <mxPoint x="1230" y="920" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=9;strokeColor=#82B366;fontColor=#82B366;strokeWidth=2;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;dashed=1;exitX=0.5;exitY=0;entryX=0.186;entryY=1.001;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" source="cm_chain" target="ns_agent" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_icr" value="image pull" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=9;strokeColor=#999999;fontColor=#777777;dashed=1;endArrow=block;endFill=1;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.92;entryX=0;entryY=0.5;" parent="1" source="pod" target="icr" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

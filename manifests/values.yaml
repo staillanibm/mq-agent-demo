@@ -1,0 +1,50 @@
+# Values for the ibm-helm/ibm-mq-agent chart (IBM MQ 10.0)
+# Doc reference: "IBM MQ Agent Helm chart values"
+
+license:
+  accept: true
+  license: L-CXDB-XTZ9J8   # IBM MQ Advanced with AI Agents
+
+metadata:
+  annotations:
+    productID: "208423bb063c43288328b1d788745b0c"
+    productName: "IBM MQ Advanced"
+    productMetric: "VIRTUAL_PROCESSOR_CORE"
+    productChargedContainers: "All"
+
+imagePullSecrets:
+  - ibm-entitlement-key
+
+agent:
+  tlsSecretName: mq-agent-tls
+  model:
+    defaultProvider: myWatsonxRuntime   # or myVLLMRuntime
+    providers:
+      myWatsonxRuntime:
+        type: watsonxService
+        uri: https://us-south.ml.cloud.ibm.com
+        watsonxService:
+          projectID: 7c8d27d8-df63-403a-ae3f-ed64a6f13b0d
+          # key: passed with --set-string (WATSONX_API_KEY)
+      # myVLLMRuntime:
+      #   type: vllmService
+      #   uri: <VLLM_URL>                 # e.g. http://vllm-service:8000/v1
+      #   vllmService:
+      #     # key: passed with --set-string (VLLM_API_KEY)
+      #     # tlsSecretName: my-vllm-ca   # if self-signed or private CA certificate
+      #     # tlsCertFileName: ca.pem
+    roles:
+      primaryLLM:
+        modelId: "openai/gpt-oss-120b"
+      secondaryLLM:
+        enabled: true                   # false if vLLM serves only the primary model
+        modelId: "ibm/granite-4-h-small"
+
+mcpServer:
+  ccdtConfigMapName: ccdt
+  configurationSecretName: mcp-configuration
+  keyStoreSecretName: mcp-keystore
+  # keyStorePassword: passed with --set-string (KEYSTORE_PASSWORD)
+
+route:
+  enabled: false   # OpenShift only: exposed by ingress.yaml

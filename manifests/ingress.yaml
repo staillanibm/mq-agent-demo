@@ -1,0 +1,50 @@
+# Ingresses of the agent API and of the MQ Console (vanilla Kubernetes, ingress-nginx; the OpenShift Routes are disabled).
+# Both backends speak HTTPS, with the certificates of certificates.yaml.
+# Rendered with: envsubst '$NAMESPACE $RELEASE $INGRESS_DOMAIN $INGRESS_CLASS' < ingress.yaml | kubectl apply -f -
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ibm-mq-agent-${RELEASE}
+  namespace: ${NAMESPACE}
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"   # streaming answers
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+spec:
+  ingressClassName: ${INGRESS_CLASS}
+  tls:
+    - hosts: [ibm-mq-agent-${RELEASE}.${INGRESS_DOMAIN}]
+      secretName: mq-agent-tls
+  rules:
+    - host: ibm-mq-agent-${RELEASE}.${INGRESS_DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ibm-mq-agent-${RELEASE}
+                port: {number: 8001}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mqconsole
+  namespace: ${NAMESPACE}
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+spec:
+  ingressClassName: ${INGRESS_CLASS}
+  tls:
+    - hosts: [mqconsole.${INGRESS_DOMAIN}]
+      secretName: mqconsole-tls
+  rules:
+    - host: mqconsole.${INGRESS_DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: mqconsole-ibm-mq
+                port: {number: 9443}

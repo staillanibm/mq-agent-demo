@@ -1,0 +1,66 @@
+# Dedicated queue manager that only hosts the MQ Console (chat UI of the MQ Agent).
+# No applications, ephemeral storage.
+# Rendered with: envsubst '$NAMESPACE $MQ_VERSION $MQ_LICENSE $MQ_LICENSE_USE' < mqconsole.yaml | kubectl apply -f -
+# MQ Console 9.4.5 or later is required by the agent.
+apiVersion: mq.ibm.com/v1beta1
+kind: QueueManager
+metadata:
+  name: mqconsole
+  namespace: ${NAMESPACE}
+spec:
+  version: ${MQ_VERSION}
+  license:
+    accept: true
+    license: ${MQ_LICENSE}
+    use: ${MQ_LICENSE_USE}
+  imagePullSecrets:
+    - name: ibm-entitlement-key
+  queueManager:
+    name: MQCONSOLE
+    availability:
+      type: SingleInstance
+    storage:
+      queueManager:
+        type: ephemeral
+    resources:
+      requests: {cpu: 250m, memory: 1Gi}
+      limits: {cpu: "1", memory: 1Gi}
+    # OpenShift only features, disabled on Kubernetes
+    route:
+      enabled: false
+    metrics:
+      serviceMonitor:
+        enabled: false
+    # MQ user mcp does not exist on the host: authorization accepts external users
+    ini:
+      - configMap: {name: mcp-userexternal-ini, items: [qm.ini]}
+    # Channel MCP.SVRCONN + read-only authorities, reapplied at each start (ephemeral storage)
+    mqsc:
+      - configMap: {name: mcp-mqsc, items: [mcp.mqsc]}
+  pki:
+    keys:
+      - name: default
+        secret:
+          secretName: mqconsole-tls
+          items: [tls.key, tls.crt, ca.crt]
+    trust:
+      # CA of the agent HTTPS certificate: added to the mqweb truststore
+      - name: mqagentca
+        secret:
+          secretName: mq-agent-tls
+          items: [ca.crt]
+      # CA of the MCP server client certificate (mutual TLS)
+      - name: mcpclient
+        secret:
+          secretName: mcp-client-tls
+          items: [ca.crt]
+  web:
+    enabled: true
+    route:
+      enabled: false   # OpenShift only: exposed by the Ingress of ingress.yaml
+    console:
+      authentication: {provider: manual}
+      authorization: {provider: manual}
+    manualConfig:
+      secret:
+        name: mqconsole-mqwebuser

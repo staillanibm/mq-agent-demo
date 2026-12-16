@@ -1,0 +1,26 @@
+* MCP server access: dedicated TLS channel + read-only authorities for user 'mcp'.
+* Run on each queue manager: runmqsc <QMNAME> < mcp.mqsc
+
+DEFINE CHANNEL('MCP.SVRCONN') CHLTYPE(SVRCONN) TRPTYPE(TCP) +
+       SSLCIPH(ANY_TLS12_OR_HIGHER) SSLCAUTH(REQUIRED) +
+       DESCR('IBM MQ MCP server (read-only)') REPLACE
+
+* Only the MCP server client certificate is accepted, mapped to 'mcp'
+SET CHLAUTH('MCP.SVRCONN') TYPE(ADDRESSMAP) ADDRESS('*') USERSRC(NOACCESS) ACTION(REPLACE)
+SET CHLAUTH('MCP.SVRCONN') TYPE(SSLPEERMAP) SSLPEER('CN=mcp,OU=mq-agent') +
+    USERSRC(MAP) MCAUSER('mcp') ACTION(REPLACE)
+
+* Connect, inquire, and read error logs (CTRL)
+SET AUTHREC OBJTYPE(QMGR) PRINCIPAL('mcp') AUTHADD(CONNECT,INQ,DSP,CTRL)
+
+* Read-only PCF commands and replies
+SET AUTHREC PROFILE('SYSTEM.ADMIN.COMMAND.QUEUE') OBJTYPE(QUEUE) PRINCIPAL('mcp') AUTHADD(DSP,INQ,PUT)
+SET AUTHREC PROFILE('SYSTEM.DEFAULT.MODEL.QUEUE') OBJTYPE(QUEUE) PRINCIPAL('mcp') AUTHADD(DSP,GET)
+
+* Read-only access to objects (browse = message headers on DLQ / transmission queues)
+SET AUTHREC PROFILE('**') OBJTYPE(QUEUE)    PRINCIPAL('mcp') AUTHADD(DSP,BROWSE)
+SET AUTHREC PROFILE('**') OBJTYPE(CHANNEL)  PRINCIPAL('mcp') AUTHADD(DSP)
+* Client-connection channels are a separate OAM type: without it, Inquire Channel fails (2035)
+SET AUTHREC PROFILE('**') OBJTYPE(CLNTCONN) PRINCIPAL('mcp') AUTHADD(DSP)
+SET AUTHREC PROFILE('**') OBJTYPE(LISTENER) PRINCIPAL('mcp') AUTHADD(DSP)
+SET AUTHREC PROFILE('**') OBJTYPE(NAMELIST) PRINCIPAL('mcp') AUTHADD(DSP)

@@ -1,0 +1,27 @@
+# Secrets and per-cluster settings
+.env
+.env.*
+
+# Generated: CCDT, MCP keystore, mqwebuser.xml with passwords/API key, CA files
+manifests/build/
+
+# Key material that must never be committed
+*.p12
+*.pfx
+*.jks
+*.kdb
+*.sth
+*.key
+*.pem
+*.crt
+*.csr
+
+# Local Helm overrides
+overrides.yaml
+
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.swp

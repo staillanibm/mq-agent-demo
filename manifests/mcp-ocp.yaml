@@ -1,0 +1,61 @@
+# Access to the agent's MCP server (port 8000) through the OpenShift routers, outside the Helm release.
+# The MCP server speaks plain HTTP and has no client authentication on /mcp:
+# anyone who can reach the Route can call every MCP tool. Restrict it with the ip_allowlist annotation.
+# Apply with: oc apply -f mcp-ocp.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: ibm-mq-agent-mq-agent-mcp
+  namespace: mq-agent
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: ibm-mq-agent
+    app.kubernetes.io/instance: mq-agent
+  ports:
+    - name: mcp
+      port: 8000
+      targetPort: 8000
+      protocol: TCP
+---
+# Adds to the chart's NetworkPolicy (which only opens 8001): opens 8000 to the OpenShift routers.
+# policy-group.network.openshift.io/ingress also matches routers on the host network (HostNetwork
+# IngressController), which a selector on the openshift-ingress namespace name would miss.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ibm-mq-agent-mq-agent-mcp
+  namespace: mq-agent
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ibm-mq-agent
+      app.kubernetes.io/instance: mq-agent
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              policy-group.network.openshift.io/ingress: ""
+      ports:
+        - port: 8000
+          protocol: TCP
+---
+# HTTPS Route, TLS terminated by the router (edge), plain HTTP to the pod.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: ibm-mq-agent-mq-agent-mcp
+  namespace: mq-agent
+  annotations:
+    haproxy.router.openshift.io/timeout: 1h   # streamable HTTP keeps SSE streams open (default 30s)
+    # haproxy.router.openshift.io/ip_allowlist: "203.0.113.10 198.51.100.0/24"   # allowed client IPs/CIDRs
+spec:
+  to:
+    kind: Service
+    name: ibm-mq-agent-mq-agent-mcp
+  port:
+    targetPort: mcp
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

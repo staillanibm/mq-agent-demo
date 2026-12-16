@@ -1,0 +1,53 @@
+# cert-manager certificates for the MQ Agent and its dedicated MQ Console.
+# Rendered with (see the README):
+#   envsubst '$NAMESPACE $RELEASE $INGRESS_DOMAIN $CLIENT_ISSUER $SERVER_ISSUER' < certificates.yaml | kubectl apply -f -
+# Client certificate of the MCP server (mutual TLS to the queue managers).
+# The queue managers map SSLPEER('CN=mcp,OU=mq-agent') to MCAUSER('mcp').
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mcp-client
+  namespace: ${NAMESPACE}
+spec:
+  secretName: mcp-client-tls
+  issuerRef: {kind: ClusterIssuer, name: "${CLIENT_ISSUER}"}
+  commonName: mcp
+  subject:
+    organizationalUnits: [mq-agent]
+  usages: [client auth, digital signature, key encipherment]
+  privateKey: {algorithm: RSA, size: 2048}
+---
+# HTTPS certificate of the agent API (Ingress + in-cluster Service used by the MQ Console).
+# The Ingress passes TLS through to the pod's HTTPS port (backend-protocol HTTPS), so this certificate is also the one seen by clients.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mq-agent-tls
+  namespace: ${NAMESPACE}
+spec:
+  secretName: mq-agent-tls
+  issuerRef: {kind: ClusterIssuer, name: "${SERVER_ISSUER}"}
+  commonName: mq-agent
+  dnsNames:
+    - ibm-mq-agent-${RELEASE}.${INGRESS_DOMAIN}
+    - ibm-mq-agent-${RELEASE}.${NAMESPACE}.svc
+    - ibm-mq-agent-${RELEASE}.${NAMESPACE}.svc.cluster.local
+  usages: [server auth, digital signature, key encipherment]
+  privateKey: {algorithm: RSA, size: 2048}
+---
+# Server certificate of the dedicated MQCONSOLE queue manager (MQ Console HTTPS).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mqconsole-tls
+  namespace: ${NAMESPACE}
+spec:
+  secretName: mqconsole-tls
+  issuerRef: {kind: ClusterIssuer, name: "${SERVER_ISSUER}"}
+  commonName: mqconsole
+  dnsNames:
+    - mqconsole.${INGRESS_DOMAIN}
+    - mqconsole-ibm-mq.${NAMESPACE}.svc
+    - mqconsole-ibm-mq.${NAMESPACE}.svc.cluster.local
+  usages: [server auth, digital signature, key encipherment]
+  privateKey: {algorithm: RSA, size: 2048}

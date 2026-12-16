@@ -122,7 +122,15 @@ cat > build/ccdt.json <<EOF
 EOF
 ```
 
-MCP keystore (PKCS#12, label `mcp`): the MCP server client certificate and key, plus the CA of that certificate and the CA of the `MQCONSOLE` server certificate:
+MCP keystore (PKCS#12, label `mcp`): the MCP server client certificate and key, plus the CA of that certificate and the CA of the `MQCONSOLE` server certificate.
+
+A single file plays both the keystore and the truststore role. The MCP server is an IBM MQ client configured through `mqclient.ini`, and the chart only sets `SSLKeyRepository` (`/run/secrets/mq/keystore.p12`) and `SSLKeyRepositoryPassword` there: it exposes no separate truststore. An MQ key repository holds the personal certificates and private keys as well as the CA certificates used to verify the other end ([IBM documentation](https://www.ibm.com/docs/en/ibm-mq/9.4?topic=mq-ssltls-key-repository)). So:
+
+- the client certificate and key (label `mcp`) are presented to `MQCONSOLE` on `MCP.SVRCONN` (mutual TLS);
+- the CA of `mqconsole-tls` must be in the file, otherwise the client cannot verify the queue manager certificate;
+- the CA of `mcp-client-tls` completes the certificate chain.
+
+This is the client side only. The truststore of the queue manager is built by the operator from `pki.trust` in `mqconsole.yaml`.
 
 ```sh
 kubectl -n $NAMESPACE get secret mcp-client-tls -o jsonpath='{.data.tls\.key}' | base64 -d > build/client.key

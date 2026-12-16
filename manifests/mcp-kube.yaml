@@ -1,0 +1,88 @@
+# Access to the agent's MCP server (port 8000) through an Ingress (vanilla Kubernetes), outside the Helm release.
+# Assumes the ingress-nginx controller in the namespace "ingress-nginx" (INGRESS_CLASS in .env). Adapt the
+# controller namespace and the annotations for another controller.
+# The MCP server speaks plain HTTP and has no client authentication on /mcp:
+# anyone who can reach the Ingress can call every MCP tool. Restrict it with the whitelist-source-range annotation.
+# Apply with: envsubst '$NAMESPACE $RELEASE $INGRESS_DOMAIN $INGRESS_CLASS $SERVER_ISSUER' < mcp-kube.yaml | kubectl apply -f -
+apiVersion: v1
+kind: Service
+metadata:
+  name: ibm-mq-agent-${RELEASE}-mcp
+  namespace: ${NAMESPACE}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: ibm-mq-agent
+    app.kubernetes.io/instance: ${RELEASE}
+  ports:
+    - name: mcp
+      port: 8000
+      targetPort: 8000
+      protocol: TCP
+---
+# Adds to the chart's NetworkPolicy (which only opens 8001): opens 8000 to the ingress controller namespace.
+# kubernetes.io/metadata.name is set automatically on every namespace. With a host-network controller,
+# some CNIs do not match the namespace: then use an ipBlock on the node CIDR instead.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ibm-mq-agent-${RELEASE}-mcp
+  namespace: ${NAMESPACE}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ibm-mq-agent
+      app.kubernetes.io/instance: ${RELEASE}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - port: 8000
+          protocol: TCP
+---
+# HTTPS Ingress, TLS terminated by the controller, plain HTTP to the pod.
+# Certificate: issued by cert-manager (Certificate below).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ibm-mq-agent-${RELEASE}-mcp
+  namespace: ${NAMESPACE}
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
+    # streamable HTTP keeps SSE streams open (default 60s), and responses must not be buffered
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    # nginx.ingress.kubernetes.io/whitelist-source-range: "203.0.113.10/32,198.51.100.0/24"   # allowed client IPs/CIDRs
+spec:
+  ingressClassName: ${INGRESS_CLASS}
+  tls:
+    - hosts: [mq-mcp.${INGRESS_DOMAIN}]
+      secretName: ibm-mq-agent-${RELEASE}-mcp-tls
+  rules:
+    - host: mq-mcp.${INGRESS_DOMAIN}
+      http:
+        paths:
+          - path: /mcp
+            pathType: Prefix
+            backend:
+              service:
+                name: ibm-mq-agent-${RELEASE}-mcp
+                port:
+                  name: mcp
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ibm-mq-agent-${RELEASE}-mcp
+  namespace: ${NAMESPACE}
+spec:
+  secretName: ibm-mq-agent-${RELEASE}-mcp-tls
+  issuerRef: {kind: ClusterIssuer, name: "${SERVER_ISSUER}"}
+  commonName: mq-mcp.${INGRESS_DOMAIN}
+  dnsNames: [mq-mcp.${INGRESS_DOMAIN}]
+  usages: [server auth, digital signature, key encipherment]
